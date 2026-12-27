@@ -8,10 +8,13 @@ import {
   Download,
   Dumbbell,
   HardDrive,
+  Moon,
+  Palette,
   Plus,
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  Sun,
   Trash2,
   Upload,
   Utensils,
@@ -26,12 +29,17 @@ import {
 } from '../db/backup';
 import { db, loadDemoData, setActiveModule } from '../db/database';
 import { formatBytes, getStorageStatus, type StorageStatus } from '../db/storage';
+import { PALETTES, type PaletteId, type Theme } from '../hooks/useTheme';
 import type { BackupPayload, Habit, ModuleType } from '../types';
 import { createId, formatTimestampEs } from '../utils/dates';
 
 interface SettingsViewProps {
   activeModule: ModuleType;
   lastBackupAt?: string;
+  theme: Theme;
+  onToggleTheme: () => void;
+  palette: PaletteId;
+  onSelectPalette: (palette: PaletteId) => void;
 }
 
 const MODULE_OPTIONS: {
@@ -60,7 +68,14 @@ const MODULE_OPTIONS: {
   },
 ];
 
-export function SettingsView({ activeModule, lastBackupAt }: SettingsViewProps) {
+export function SettingsView({
+  activeModule,
+  lastBackupAt,
+  theme,
+  onToggleTheme,
+  palette,
+  onSelectPalette,
+}: SettingsViewProps) {
   const habits = useLiveQuery(() => db.habits.orderBy('createdAt').toArray(), [], []);
   const activeHabits = habits.filter((h) => h.active);
   const archivedHabits = habits.filter((h) => !h.active);
@@ -205,6 +220,71 @@ export function SettingsView({ activeModule, lastBackupAt }: SettingsViewProps) 
           {feedback.text}
         </div>
       )}
+
+      {/* Appearance & Color Palettes */}
+      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink dark:text-stone-100">
+              <Palette className="h-5 w-5 text-sage-600 dark:text-sage-400" />
+              Apariencia y paleta de color
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
+              Todas las paletas funcionan en modo claro y modo oscuro.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="flex min-h-[40px] items-center gap-2 rounded-xl border border-line bg-paper px-3.5 text-xs font-medium text-ink hover:bg-surface-muted dark:border-charcoal-line dark:bg-charcoal dark:text-stone-200"
+          >
+            {theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            {theme === 'dark' ? 'Modo oscuro' : 'Modo claro'}
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {PALETTES.map((opt) => {
+            const selected = palette === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onSelectPalette(opt.id)}
+                className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition-colors ${
+                  selected
+                    ? 'border-sage-600 bg-sage-50/90 dark:border-sage-400 dark:bg-sage-900/35'
+                    : 'border-line bg-paper/70 hover:bg-surface-muted dark:border-charcoal-line dark:bg-charcoal/70 dark:hover:bg-charcoal-muted'
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    {opt.swatches.map((hex, i) => (
+                      <span
+                        key={i}
+                        className="h-5 w-5 rounded-full border border-black/15 shadow-2xs"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+                  {selected && (
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sage-600 text-white dark:bg-sage-500">
+                      <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                    </span>
+                  )}
+                </div>
+                <span className="mt-2.5 text-sm font-semibold text-ink dark:text-stone-100">
+                  {opt.name}
+                </span>
+                <span className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
+                  {opt.vibe}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Active Module Selector */}
       <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">

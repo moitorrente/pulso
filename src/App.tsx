@@ -19,7 +19,7 @@ export function App() {
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayKey());
   const [backupBannerDismissed, setBackupBannerDismissed] = useState(false);
 
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, palette, setPalette } = useTheme();
 
   useEffect(() => {
     let mounted = true;
@@ -87,7 +87,14 @@ export function App() {
         activeTab === 'vision') && <LibraryView section={activeTab} />}
 
       {activeTab === 'settings' && (
-        <SettingsView activeModule={activeModule} lastBackupAt={meta?.lastBackupAt} />
+        <SettingsView
+          activeModule={activeModule}
+          lastBackupAt={meta?.lastBackupAt}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          palette={palette}
+          onSelectPalette={setPalette}
+        />
       )}
     </Layout>
   );

@@ -19,6 +19,10 @@
           if (saved === 'dark' || (!saved && prefersDark)) {
             document.documentElement.classList.add('dark');
           }
+          var palette = localStorage.getItem('planner-palette');
+          if (palette) {
+            document.documentElement.dataset.palette = palette;
+          }
         } catch (e) {}
       })();
     </script>

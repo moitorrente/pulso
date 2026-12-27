@@ -328,9 +328,9 @@ export function WeekView({ activeModule, onJumpToDay, onOpenLibrary }: WeekViewP
                 type="monotone"
                 dataKey="habits"
                 name="habits"
-                stroke="#2f6f55"
+                stroke="var(--color-sage-600)"
                 strokeWidth={2.5}
-                dot={{ r: 4, fill: '#2f6f55', strokeWidth: 0 }}
+                dot={{ r: 4, fill: 'var(--color-sage-600)', strokeWidth: 0 }}
                 activeDot={{ r: 6 }}
                 connectNulls
               />

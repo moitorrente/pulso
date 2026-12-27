@@ -3,6 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* Default Palette: Salvia cálida */
   --color-paper: #f7f5f0;
   --color-surface: #ffffff;
   --color-surface-muted: #f0ece4;
@@ -29,6 +30,141 @@
 
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
+}
+
+/* 2. Terracota y Lino */
+:root[data-palette='terracotta'] {
+  --color-paper: #faf5ef;
+  --color-surface: #fffdfa;
+  --color-surface-muted: #f3e8dc;
+  --color-ink: #241b16;
+  --color-ink-muted: #76645a;
+  --color-line: #e8dacb;
+
+  --color-charcoal: #181310;
+  --color-charcoal-card: #221b17;
+  --color-charcoal-muted: #2d241e;
+  --color-charcoal-line: #3b3029;
+
+  --color-sage-50: #fdf5f2;
+  --color-sage-100: #fae6de;
+  --color-sage-200: #f3cab9;
+  --color-sage-300: #e7a48a;
+  --color-sage-400: #d87a58;
+  --color-sage-500: #c56242;
+  --color-sage-600: #b24f31;
+  --color-sage-700: #923f27;
+  --color-sage-800: #773624;
+  --color-sage-900: #612e20;
+  --color-sage-950: #36160d;
+}
+
+/* 3. Índigo nórdico */
+:root[data-palette='indigo'] {
+  --color-paper: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eceff6;
+  --color-ink: #161925;
+  --color-ink-muted: #5d6478;
+  --color-line: #dfe3ee;
+
+  --color-charcoal: #11131a;
+  --color-charcoal-card: #191c26;
+  --color-charcoal-muted: #232736;
+  --color-charcoal-line: #2e3447;
+
+  --color-sage-50: #eef2ff;
+  --color-sage-100: #e0e7ff;
+  --color-sage-200: #c7d2fe;
+  --color-sage-300: #a5b4fc;
+  --color-sage-400: #818cf8;
+  --color-sage-500: #6366f1;
+  --color-sage-600: #4f46e5;
+  --color-sage-700: #4338ca;
+  --color-sage-800: #3730a3;
+  --color-sage-900: #312e81;
+  --color-sage-950: #1e1b4b;
+}
+
+/* 4. Océano y Arena */
+:root[data-palette='ocean'] {
+  --color-paper: #f5f7f6;
+  --color-surface: #ffffff;
+  --color-surface-muted: #e9eff0;
+  --color-ink: #132226;
+  --color-ink-muted: #556b70;
+  --color-line: #d8e3e5;
+
+  --color-charcoal: #0f171a;
+  --color-charcoal-card: #162226;
+  --color-charcoal-muted: #1f2f35;
+  --color-charcoal-line: #2a3e46;
+
+  --color-sage-50: #f0fdfa;
+  --color-sage-100: #ccfbf1;
+  --color-sage-200: #99f6e4;
+  --color-sage-300: #5eead4;
+  --color-sage-400: #2dd4bf;
+  --color-sage-500: #14b8a6;
+  --color-sage-600: #0f766e;
+  --color-sage-700: #115e59;
+  --color-sage-800: #134e4a;
+  --color-sage-900: #113e3b;
+  --color-sage-950: #042f2e;
+}
+
+/* 5. Ciruela editorial */
+:root[data-palette='plum'] {
+  --color-paper: #faf6f8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2e9ee;
+  --color-ink: #231820;
+  --color-ink-muted: #705d69;
+  --color-line: #e7dae2;
+
+  --color-charcoal: #171216;
+  --color-charcoal-card: #211a20;
+  --color-charcoal-muted: #2d232c;
+  --color-charcoal-line: #3c2f3a;
+
+  --color-sage-50: #fcf4f9;
+  --color-sage-100: #f7e6f0;
+  --color-sage-200: #eecce1;
+  --color-sage-300: #dfa4c8;
+  --color-sage-400: #c774a7;
+  --color-sage-500: #a54e84;
+  --color-sage-600: #863b69;
+  --color-sage-700: #6e3056;
+  --color-sage-800: #5b2948;
+  --color-sage-900: #4c253d;
+  --color-sage-950: #2c1022;
+}
+
+/* 6. Monocromo tinta */
+:root[data-palette='mono'] {
+  --color-paper: #f8f8f8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #efefef;
+  --color-ink: #111111;
+  --color-ink-muted: #636366;
+  --color-line: #e2e2e4;
+
+  --color-charcoal: #111112;
+  --color-charcoal-card: #1a1a1c;
+  --color-charcoal-muted: #262629;
+  --color-charcoal-line: #333338;
+
+  --color-sage-50: #f4f4f5;
+  --color-sage-100: #e4e4e7;
+  --color-sage-200: #d4d4d8;
+  --color-sage-300: #a1a1aa;
+  --color-sage-400: #d4d4d8;
+  --color-sage-500: #52525b;
+  --color-sage-600: #27272a;
+  --color-sage-700: #18181b;
+  --color-sage-800: #27272a;
+  --color-sage-900: #27272a;
+  --color-sage-950: #18181b;
 }
 
 @layer base {
