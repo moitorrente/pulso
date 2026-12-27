@@ -34,7 +34,7 @@ import {
 interface TodayViewProps {
   selectedDate: string;
   onSelectDate: (dateKey: string) => void;
-  activeModule: ModuleType;
+  enabledModules: ModuleType[];
 }
 
 const MOOD_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
@@ -47,7 +47,7 @@ const MOOD_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
 
 const WORKOUT_PRESETS = ['Fuerza', 'Carrera', 'Movilidad', 'Ciclismo', 'Paseo activo'];
 
-export function TodayView({ selectedDate, onSelectDate, activeModule }: TodayViewProps) {
+export function TodayView({ selectedDate, onSelectDate, enabledModules }: TodayViewProps) {
   const todayKey = getTodayKey();
   const isToday = selectedDate === todayKey;
 
@@ -508,9 +508,9 @@ export function TodayView({ selectedDate, onSelectDate, activeModule }: TodayVie
         </div>
       </section>
 
-      {/* Active Custom Module */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
-        {activeModule === 'sport' && (
+      {/* Custom Modules (Sport, Meals, Finance) */}
+      {enabledModules.includes('sport') && (
+        <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Dumbbell className="h-5 w-5 text-sage-600 dark:text-sage-400" />
@@ -595,9 +595,11 @@ export function TodayView({ selectedDate, onSelectDate, activeModule }: TodayVie
               </div>
             </div>
           </div>
-        )}
+        </section>
+      )}
 
-        {activeModule === 'meals' && (
+      {enabledModules.includes('meals') && (
+        <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -678,9 +680,11 @@ export function TodayView({ selectedDate, onSelectDate, activeModule }: TodayVie
               </div>
             </div>
           </div>
-        )}
+        </section>
+      )}
 
-        {activeModule === 'finance' && (
+      {enabledModules.includes('finance') && (
+        <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -797,8 +801,8 @@ export function TodayView({ selectedDate, onSelectDate, activeModule }: TodayVie
               </ul>
             )}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* Collapsible Micro-reflection */}
       <section className="rounded-2xl border border-line bg-surface shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">

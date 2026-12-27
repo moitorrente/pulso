@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Layout } from './components/Layout';
 import { isBackupOverdue } from './db/backup';
-import { db, ensureInitialized } from './db/database';
+import { ALL_MODULES, db, ensureInitialized } from './db/database';
 import { getStorageStatus } from './db/storage';
 import { useTheme } from './hooks/useTheme';
 import type { NavTab } from './types';
@@ -34,7 +34,7 @@ export function App() {
   }, []);
 
   const meta = useLiveQuery(() => db.meta.get('settings'), [], undefined);
-  const activeModule = meta?.activeModule ?? 'sport';
+  const enabledModules = meta?.enabledModules ?? ALL_MODULES;
   const backupOverdue = isBackupOverdue(meta?.lastBackupAt);
 
   const handleJumpToDay = (dateKey: string) => {
@@ -54,7 +54,6 @@ export function App() {
     <Layout
       activeTab={activeTab}
       onTabChange={setActiveTab}
-      activeModule={activeModule}
       theme={theme}
       onToggleTheme={toggleTheme}
       backupOverdue={backupOverdue}
@@ -65,20 +64,20 @@ export function App() {
         <TodayView
           selectedDate={selectedDate}
           onSelectDate={setSelectedDate}
-          activeModule={activeModule}
+          enabledModules={enabledModules}
         />
       )}
 
       {activeTab === 'week' && (
         <WeekView
-          activeModule={activeModule}
+          enabledModules={enabledModules}
           onJumpToDay={handleJumpToDay}
           onOpenLibrary={() => setActiveTab('goals')}
         />
       )}
 
       {activeTab === 'month' && (
-        <MonthView activeModule={activeModule} onJumpToDay={handleJumpToDay} />
+        <MonthView enabledModules={enabledModules} onJumpToDay={handleJumpToDay} />
       )}
 
       {(activeTab === 'goals' ||
@@ -88,7 +87,7 @@ export function App() {
 
       {activeTab === 'settings' && (
         <SettingsView
-          activeModule={activeModule}
+          enabledModules={enabledModules}
           lastBackupAt={meta?.lastBackupAt}
           theme={theme}
           onToggleTheme={toggleTheme}

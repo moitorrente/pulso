@@ -4,7 +4,6 @@ import {
   BookMarked,
   Calendar,
   CalendarDays,
-  Dumbbell,
   Moon,
   NotebookPen,
   Settings,
@@ -12,16 +11,12 @@ import {
   Sun,
   SunMedium,
   Target,
-  Utensils,
-  Wallet,
 } from 'lucide-react';
-import type { ModuleType, NavTab } from '../types';
-import { getModuleLabel } from '../utils/metrics';
+import type { NavTab } from '../types';
 
 interface LayoutProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
-  activeModule: ModuleType;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   backupOverdue: boolean;
@@ -55,16 +50,9 @@ const SIDEBAR_GROUPS: { id: NavItem['group']; label: string }[] = [
   { id: 'system', label: 'Sistema' },
 ];
 
-function ModuleIcon({ moduleType }: { moduleType: ModuleType }) {
-  if (moduleType === 'sport') return <Dumbbell className="h-3.5 w-3.5" />;
-  if (moduleType === 'meals') return <Utensils className="h-3.5 w-3.5" />;
-  return <Wallet className="h-3.5 w-3.5" />;
-}
-
 export function Layout({
   activeTab,
   onTabChange,
-  activeModule,
   theme,
   onToggleTheme,
   backupOverdue,
@@ -133,15 +121,6 @@ export function Layout({
           <div className="mt-4 space-y-2.5 border-t border-line pt-4 dark:border-charcoal-line">
             <button
               type="button"
-              onClick={() => onTabChange('settings')}
-              className="flex w-full items-center gap-2 rounded-xl bg-paper px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted dark:bg-charcoal dark:text-stone-300 dark:hover:bg-charcoal-muted"
-            >
-              <ModuleIcon moduleType={activeModule} />
-              <span className="truncate">{getModuleLabel(activeModule)}</span>
-            </button>
-
-            <button
-              type="button"
               onClick={onToggleTheme}
               className="flex min-h-[42px] w-full items-center justify-between rounded-xl border border-line px-3.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted dark:border-charcoal-line dark:text-stone-300 dark:hover:bg-charcoal-muted"
             >
@@ -167,9 +146,8 @@ export function Layout({
               <div className="text-sm font-semibold leading-tight text-ink dark:text-stone-100">
                 Pulso
               </div>
-              <div className="flex items-center gap-1 text-[11px] text-ink-muted dark:text-stone-400">
-                <ModuleIcon moduleType={activeModule} />
-                <span>{getModuleLabel(activeModule)}</span>
+              <div className="text-[11px] text-ink-muted dark:text-stone-400">
+                100% local · offline
               </div>
             </div>
           </div>

@@ -111,11 +111,20 @@ export function ensureInitialized(): Promise<void> {
   return initPromise;
 }
 
-export async function setActiveModule(moduleType: ModuleType): Promise<void> {
+export const ALL_MODULES: ModuleType[] = ['sport', 'meals', 'finance'];
+
+export async function toggleEnabledModule(moduleType: ModuleType): Promise<void> {
   const current = await db.meta.get('settings');
+  const currentList = current?.enabledModules ?? ALL_MODULES;
+  const exists = currentList.includes(moduleType);
+  const nextList = exists
+    ? currentList.filter((m) => m !== moduleType)
+    : [...currentList, moduleType];
+
   await db.meta.put({
     key: 'settings',
-    activeModule: moduleType,
+    activeModule: nextList[0] ?? current?.activeModule ?? 'sport',
+    enabledModules: nextList,
     schemaVersion: current?.schemaVersion ?? CURRENT_SCHEMA_VERSION,
     lastBackupAt: current?.lastBackupAt,
     initialized: true,

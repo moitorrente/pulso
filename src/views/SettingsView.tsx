@@ -27,14 +27,14 @@ import {
   validateBackupJson,
   type BackupSummary,
 } from '../db/backup';
-import { db, loadDemoData, setActiveModule } from '../db/database';
+import { db, loadDemoData, toggleEnabledModule } from '../db/database';
 import { formatBytes, getStorageStatus, type StorageStatus } from '../db/storage';
 import { PALETTES, type PaletteId, type Theme } from '../hooks/useTheme';
 import type { BackupPayload, Habit, ModuleType } from '../types';
 import { createId, formatTimestampEs } from '../utils/dates';
 
 interface SettingsViewProps {
-  activeModule: ModuleType;
+  enabledModules: ModuleType[];
   lastBackupAt?: string;
   theme: Theme;
   onToggleTheme: () => void;
@@ -69,7 +69,7 @@ const MODULE_OPTIONS: {
 ];
 
 export function SettingsView({
-  activeModule,
+  enabledModules,
   lastBackupAt,
   theme,
   onToggleTheme,
@@ -286,28 +286,28 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Active Module Selector */}
+      {/* Visible Modules Selector */}
       <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
         <h2 className="text-base font-semibold text-ink dark:text-stone-100">
-          Área concreta activa
+          Secciones visibles en Hoy, Semana y Mes
         </h2>
         <p className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
-          Puedes alternar cuando quieras; los datos de cada módulo se conservan por separado.
+          Los tres módulos se muestran juntos por defecto. Puedes ocultar cualquiera sin perder sus datos.
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {MODULE_OPTIONS.map((opt) => {
             const Icon = opt.icon;
-            const selected = activeModule === opt.id;
+            const selected = enabledModules.includes(opt.id);
             return (
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => void setActiveModule(opt.id)}
+                onClick={() => void toggleEnabledModule(opt.id)}
                 className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
                   selected
                     ? 'border-sage-600 bg-sage-50/90 dark:border-sage-500 dark:bg-sage-900/35'
-                    : 'border-line bg-paper/70 hover:bg-surface-muted dark:border-charcoal-line dark:bg-charcoal/70 dark:hover:bg-charcoal-muted'
+                    : 'border-line bg-paper/70 opacity-75 hover:opacity-100 dark:border-charcoal-line dark:bg-charcoal/70'
                 }`}
               >
                 <div className="flex w-full items-center justify-between">
@@ -318,11 +318,15 @@ export function SettingsView({
                         : 'text-ink-muted dark:text-stone-400'
                     }`}
                   />
-                  {selected && (
-                    <span className="rounded-full bg-sage-600 px-2 py-0.5 text-[10px] font-semibold text-white dark:bg-sage-500">
-                      Activo
-                    </span>
-                  )}
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      selected
+                        ? 'bg-sage-600 text-white dark:bg-sage-500'
+                        : 'bg-surface-muted text-ink-muted dark:bg-charcoal-muted dark:text-stone-400'
+                    }`}
+                  >
+                    {selected ? 'Visible' : 'Oculto'}
+                  </span>
                 </div>
                 <span className="mt-2.5 text-sm font-semibold text-ink dark:text-stone-100">
                   {opt.title}

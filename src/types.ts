@@ -148,6 +148,7 @@ export interface VisionItem {
 export interface AppMeta {
   key: 'settings';
   activeModule: ModuleType;
+  enabledModules?: ModuleType[];
   schemaVersion: number;
   lastBackupAt?: string;
   initialized?: boolean;

@@ -33,7 +33,7 @@ import {
 } from '../utils/metrics';
 
 interface MonthViewProps {
-  activeModule: ModuleType;
+  enabledModules: ModuleType[];
   onJumpToDay: (dateKey: string) => void;
 }
 
@@ -55,7 +55,7 @@ function getHeatmapClass(percent: number | null): string {
   return 'border-sage-600 bg-sage-600 text-white dark:border-sage-500 dark:bg-sage-500 dark:text-charcoal';
 }
 
-export function MonthView({ activeModule, onJumpToDay }: MonthViewProps) {
+export function MonthView({ enabledModules, onJumpToDay }: MonthViewProps) {
   const todayKey = getTodayKey();
   const currentMonthKey = getMonthKey(todayKey);
   const [monthKey, setMonthKey] = useState(currentMonthKey);
@@ -174,75 +174,74 @@ export function MonthView({ activeModule, onJumpToDay }: MonthViewProps) {
       </div>
 
       {/* Summary Cards */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted dark:text-stone-400">
-            <span>Media mensual de hábitos</span>
+            <span>Hábitos</span>
             <TrendingUp className="h-4 w-4 text-sage-600 dark:text-sage-400" />
           </div>
           <div className="mt-2 text-2xl font-semibold tabular-nums text-ink dark:text-stone-100">
             {avgHabits}%
           </div>
           <p className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
-            {monthEntries.length} de {monthDates.length} días registrados
+            {monthEntries.length} / {monthDates.length} días
           </p>
         </div>
 
-        <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
-          {activeModule === 'sport' && (
-            <>
-              <div className="flex items-center justify-between text-xs font-medium text-ink-muted dark:text-stone-400">
-                <span>Deporte del mes</span>
-                <Dumbbell className="h-4 w-4 text-sage-600 dark:text-sage-400" />
-              </div>
-              <div className="mt-2 text-2xl font-semibold tabular-nums text-ink dark:text-stone-100">
-                {sportSummary.sessions}{' '}
-                <span className="text-sm font-normal text-ink-muted dark:text-stone-400">
-                  sesiones
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
-                {sportSummary.totalMinutes} min totales ({(sportSummary.totalMinutes / 60).toFixed(1)} h)
-              </p>
-            </>
-          )}
-          {activeModule === 'meals' && (
-            <>
-              <div className="flex items-center justify-between text-xs font-medium text-ink-muted dark:text-stone-400">
-                <span>Comidas del mes</span>
-                <Utensils className="h-4 w-4 text-sage-600 dark:text-sage-400" />
-              </div>
-              <div className="mt-2 text-2xl font-semibold tabular-nums text-ink dark:text-stone-100">
-                {mealsSummary.completedDays} / {mealsSummary.plannedDays}
-              </div>
-              <p className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
-                Días cumplidos / planificados · {mealsSummary.totalWater} vasos de agua
-              </p>
-            </>
-          )}
-          {activeModule === 'finance' && (
-            <>
-              <div className="flex items-center justify-between text-xs font-medium text-ink-muted dark:text-stone-400">
-                <span>Balance del mes</span>
-                <Wallet className="h-4 w-4 text-sage-600 dark:text-sage-400" />
-              </div>
-              <div
-                className={`mt-2 text-2xl font-semibold tabular-nums ${
-                  financeSummary.net >= 0
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-rose-700 dark:text-rose-400'
-                }`}
-              >
-                {financeSummary.net >= 0 ? '+' : ''}
-                {formatCurrencyEs(financeSummary.net)}
-              </div>
-              <p className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
-                Ingresos {formatCurrencyEs(financeSummary.income)} · Gastos{' '}
-                {formatCurrencyEs(financeSummary.expense)}
-              </p>
-            </>
-          )}
-        </div>
+        {enabledModules.includes('sport') && (
+          <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
+            <div className="flex items-center justify-between text-xs font-medium text-ink-muted dark:text-stone-400">
+              <span>Deporte</span>
+              <Dumbbell className="h-4 w-4 text-sage-600 dark:text-sage-400" />
+            </div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums text-ink dark:text-stone-100">
+              {sportSummary.sessions}{' '}
+              <span className="text-sm font-normal text-ink-muted dark:text-stone-400">
+                ses.
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
+              {sportSummary.totalMinutes} min ({(sportSummary.totalMinutes / 60).toFixed(1)} h)
+            </p>
+          </div>
+        )}
+
+        {enabledModules.includes('meals') && (
+          <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
+            <div className="flex items-center justify-between text-xs font-medium text-ink-muted dark:text-stone-400">
+              <span>Comidas</span>
+              <Utensils className="h-4 w-4 text-sage-600 dark:text-sage-400" />
+            </div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums text-ink dark:text-stone-100">
+              {mealsSummary.completedDays} / {mealsSummary.plannedDays}
+            </div>
+            <p className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
+              Cumplidos · {mealsSummary.totalWater} vasos
+            </p>
+          </div>
+        )}
+
+        {enabledModules.includes('finance') && (
+          <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
+            <div className="flex items-center justify-between text-xs font-medium text-ink-muted dark:text-stone-400">
+              <span>Finanzas</span>
+              <Wallet className="h-4 w-4 text-sage-600 dark:text-sage-400" />
+            </div>
+            <div
+              className={`mt-2 text-2xl font-semibold tabular-nums ${
+                financeSummary.net >= 0
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              {financeSummary.net >= 0 ? '+' : ''}
+              {formatCurrencyEs(financeSummary.net)}
+            </div>
+            <p className="mt-0.5 text-xs text-ink-muted dark:text-stone-400">
+              +{formatCurrencyEs(financeSummary.income)} · -{formatCurrencyEs(financeSummary.expense)}
+            </p>
+          </div>
+        )}
       </section>
 
       {/* Heatmap Calendar */}
