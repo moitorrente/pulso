@@ -7,6 +7,7 @@ import type {
   Habit,
   Note,
   PeriodicReview,
+  VisionItem,
 } from '../types';
 import { getTodayKey } from '../utils/dates';
 import { CURRENT_SCHEMA_VERSION, db } from './database';
@@ -20,6 +21,7 @@ export interface BackupSummary {
   notes: number;
   reviews: number;
   books: number;
+  visionItems: number;
   exportedAt: string;
   schemaVersion: number;
 }
@@ -30,13 +32,14 @@ export type BackupValidationResult =
 
 export async function exportBackupJson(): Promise<{ filename: string; exportedAt: string }> {
   const exportedAt = new Date().toISOString();
-  const [habits, dailyEntries, goals, notes, reviews, books, meta] = await Promise.all([
+  const [habits, dailyEntries, goals, notes, reviews, books, visionItems, meta] = await Promise.all([
     db.habits.toArray(),
     db.dailyEntries.toArray(),
     db.goals.toArray(),
     db.notes.toArray(),
     db.reviews.toArray(),
     db.books.toArray(),
+    db.visionItems.toArray(),
     db.meta.toArray(),
   ]);
 
@@ -64,6 +67,7 @@ export async function exportBackupJson(): Promise<{ filename: string; exportedAt
       notes,
       reviews,
       books,
+      visionItems,
       meta: updatedMeta,
     },
   };
@@ -165,6 +169,7 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
   const notes = data.notes as Note[];
   const reviews = data.reviews as PeriodicReview[];
   const books = Array.isArray(data.books) ? (data.books as Book[]) : [];
+  const visionItems = Array.isArray(data.visionItems) ? (data.visionItems as VisionItem[]) : [];
   const meta = data.meta as AppMeta[];
 
   if (habits.some((h) => !h || typeof h.id !== 'string')) {
@@ -185,12 +190,15 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
   if (books.some((b) => !b || typeof b.id !== 'string')) {
     return { valid: false, error: 'Hay libros sin identificador válido.' };
   }
+  if (visionItems.some((v) => !v || typeof v.id !== 'string')) {
+    return { valid: false, error: 'Hay elementos del Vision Board sin identificador válido.' };
+  }
 
   const payload: BackupPayload = {
     app: BACKUP_APP_ID,
     schemaVersion: obj.schemaVersion,
     exportedAt: typeof obj.exportedAt === 'string' ? obj.exportedAt : new Date().toISOString(),
-    data: { habits, dailyEntries, goals, notes, reviews, books, meta },
+    data: { habits, dailyEntries, goals, notes, reviews, books, visionItems, meta },
   };
 
   return {
@@ -203,6 +211,7 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
       notes: notes.length,
       reviews: reviews.length,
       books: books.length,
+      visionItems: visionItems.length,
       exportedAt: payload.exportedAt,
       schemaVersion: payload.schemaVersion,
     },
@@ -215,7 +224,7 @@ export async function importBackup(
 ): Promise<void> {
   await db.transaction(
     'rw',
-    [db.habits, db.dailyEntries, db.goals, db.notes, db.reviews, db.books, db.meta],
+    [db.habits, db.dailyEntries, db.goals, db.notes, db.reviews, db.books, db.visionItems, db.meta],
     async () => {
       if (mode === 'replace') {
         await Promise.all([
@@ -225,11 +234,21 @@ export async function importBackup(
           db.notes.clear(),
           db.reviews.clear(),
           db.books.clear(),
+          db.visionItems.clear(),
           db.meta.clear(),
         ]);
       }
 
-      const { habits, dailyEntries, goals, notes, reviews, books = [], meta } = payload.data;
+      const {
+        habits,
+        dailyEntries,
+        goals,
+        notes,
+        reviews,
+        books = [],
+        visionItems = [],
+        meta,
+      } = payload.data;
 
       if (habits.length > 0) await db.habits.bulkPut(habits);
       if (dailyEntries.length > 0) await db.dailyEntries.bulkPut(dailyEntries);
@@ -237,6 +256,7 @@ export async function importBackup(
       if (notes.length > 0) await db.notes.bulkPut(notes);
       if (reviews.length > 0) await db.reviews.bulkPut(reviews);
       if (books.length > 0) await db.books.bulkPut(books);
+      if (visionItems.length > 0) await db.visionItems.bulkPut(visionItems);
 
       if (meta.length > 0) {
         const settings = meta.find((m) => m.key === 'settings');

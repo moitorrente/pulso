@@ -121,6 +121,20 @@ export interface Book {
   createdAt: string; // ISO timestamp
 }
 
+export type VisionTint = 'sage' | 'sand' | 'terracotta' | 'slate' | 'amber';
+
+export interface VisionItem {
+  id: string;
+  title: string;
+  caption?: string;
+  category: string;
+  horizon?: string;
+  imageDataUrl?: string;
+  tint?: VisionTint;
+  achieved?: boolean;
+  createdAt: string;
+}
+
 export interface AppMeta {
   key: 'settings';
   activeModule: ModuleType;
@@ -140,6 +154,7 @@ export interface BackupPayload {
     notes: Note[];
     reviews: PeriodicReview[];
     books?: Book[];
+    visionItems?: VisionItem[];
     meta: AppMeta[];
   };
 }

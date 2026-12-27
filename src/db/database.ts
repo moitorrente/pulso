@@ -8,10 +8,11 @@ import type {
   ModuleType,
   Note,
   PeriodicReview,
+  VisionItem,
 } from '../types';
 import { addDays, createId, getIsoWeekId, getMonthKey, getTodayKey } from '../utils/dates';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export class PlannerDatabase extends Dexie {
   habits!: Table<Habit, string>;
@@ -20,6 +21,7 @@ export class PlannerDatabase extends Dexie {
   notes!: Table<Note, string>;
   reviews!: Table<PeriodicReview, string>;
   books!: Table<Book, string>;
+  visionItems!: Table<VisionItem, string>;
   meta!: Table<AppMeta, string>;
 
   constructor() {
@@ -39,6 +41,16 @@ export class PlannerDatabase extends Dexie {
       notes: 'id, date, goalId, featured, *tags',
       reviews: 'id, type',
       books: 'id, status, rating, createdAt',
+      meta: 'key',
+    });
+    this.version(3).stores({
+      habits: 'id, active, createdAt',
+      dailyEntries: 'date',
+      goals: 'id, timeframe, monthKey, status',
+      notes: 'id, date, goalId, featured, *tags',
+      reviews: 'id, type',
+      books: 'id, status, rating, createdAt',
+      visionItems: 'id, category, achieved, createdAt',
       meta: 'key',
     });
   }
@@ -117,7 +129,7 @@ export async function loadDemoData(): Promise<void> {
 
   await db.transaction(
     'rw',
-    [db.habits, db.dailyEntries, db.goals, db.notes, db.reviews, db.books, db.meta],
+    [db.habits, db.dailyEntries, db.goals, db.notes, db.reviews, db.books, db.visionItems, db.meta],
     async () => {
       let habits = await db.habits.where('active').equals(1).toArray();
       if (habits.length === 0) {
@@ -335,6 +347,40 @@ export async function loadDemoData(): Promise<void> {
         },
       ];
       await db.books.bulkPut(demoBooks);
+
+      const demoVision: VisionItem[] = [
+        {
+          id: createId(),
+          title: 'Media maratón disfrutando cada kilómetro',
+          caption: 'Entrenar con constancia 3-4 días por semana, cuidando descanso y fuerza.',
+          category: 'Salud',
+          horizon: '2027',
+          tint: 'sage',
+          achieved: false,
+          createdAt: nowIso,
+        },
+        {
+          id: createId(),
+          title: 'Escapada de otoño por los Pirineos',
+          caption: 'Desconectar una semana entera entre montaña, rutas largas y lectura sin prisas.',
+          category: 'Viajes',
+          horizon: 'Próximo año',
+          tint: 'amber',
+          achieved: false,
+          createdAt: nowIso,
+        },
+        {
+          id: createId(),
+          title: 'Fondo de tranquilidad de 6 meses',
+          caption: 'Ahorro automático cada principio de mes y gastos conscientes.',
+          category: 'Finanzas',
+          horizon: 'Largo plazo',
+          tint: 'sand',
+          achieved: false,
+          createdAt: nowIso,
+        },
+      ];
+      await db.visionItems.bulkPut(demoVision);
     }
   );
 }

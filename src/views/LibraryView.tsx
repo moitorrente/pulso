@@ -8,6 +8,7 @@ import {
   Minus,
   Plus,
   Search,
+  Sparkles,
   Star,
   Target,
   Trash2,
@@ -15,8 +16,9 @@ import {
 } from 'lucide-react';
 import { BookModal } from '../components/BookModal';
 import { NoteModal } from '../components/NoteModal';
+import { VisionModal } from '../components/VisionModal';
 import { db } from '../db/database';
-import type { Book, Goal, GoalAction, Note } from '../types';
+import type { Book, Goal, GoalAction, Note, VisionItem, VisionTint } from '../types';
 import { createId, formatShortDateEs, getMonthKey, getTodayKey } from '../utils/dates';
 import { calcGoalProgress } from '../utils/metrics';
 
@@ -318,8 +320,16 @@ const TIMEFRAME_LABEL: Record<Goal['timeframe'], string> = {
   annual: 'Anual',
 };
 
+const VISION_TINT_CARD: Record<VisionTint, string> = {
+  sage: 'bg-sage-50/90 border-sage-200/80 dark:bg-sage-950/50 dark:border-sage-800/70',
+  sand: 'bg-stone-100/80 border-stone-200/90 dark:bg-stone-900/60 dark:border-stone-700/70',
+  amber: 'bg-amber-50/80 border-amber-200/80 dark:bg-amber-950/35 dark:border-amber-800/50',
+  terracotta: 'bg-orange-50/80 border-orange-200/80 dark:bg-orange-950/35 dark:border-orange-900/60',
+  slate: 'bg-slate-100/80 border-slate-200/80 dark:bg-slate-900/60 dark:border-slate-700/70',
+};
+
 export function LibraryView() {
-  const [section, setSection] = useState<'goals' | 'notes' | 'books'>('goals');
+  const [section, setSection] = useState<'goals' | 'notes' | 'books' | 'vision'>('goals');
   const [statusFilter, setStatusFilter] = useState<'all' | Goal['status']>('all');
   const [editingGoal, setEditingGoal] = useState<Goal | undefined>(undefined);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
@@ -335,9 +345,18 @@ export function LibraryView() {
   const [editingBook, setEditingBook] = useState<Book | undefined>(undefined);
   const [bookModalOpen, setBookModalOpen] = useState(false);
 
+  const [visionCategory, setVisionCategory] = useState<string | null>(null);
+  const [editingVision, setEditingVision] = useState<VisionItem | undefined>(undefined);
+  const [visionModalOpen, setVisionModalOpen] = useState(false);
+
   const goals = useLiveQuery(() => db.goals.toArray(), [], []);
   const notes = useLiveQuery(() => db.notes.toArray(), [], []);
   const books = useLiveQuery(() => db.books.orderBy('createdAt').reverse().toArray(), [], []);
+  const visionItems = useLiveQuery(
+    () => db.visionItems.orderBy('createdAt').reverse().toArray(),
+    [],
+    []
+  );
 
   const goalById = new Map(goals.map((g) => [g.id, g]));
 
@@ -415,6 +434,19 @@ export function LibraryView() {
     await db.books.delete(id);
   };
 
+  const toggleVisionAchieved = async (item: VisionItem) => {
+    await db.visionItems.put({ ...item, achieved: !item.achieved });
+  };
+
+  const deleteVisionItem = async (id: string) => {
+    await db.visionItems.delete(id);
+  };
+
+  const visionCategories = Array.from(new Set(visionItems.map((v) => v.category))).sort();
+  const filteredVision = visionItems.filter((v) =>
+    visionCategory ? v.category === visionCategory : true
+  );
+
   const filteredBooks = books.filter((b) => {
     if (bookStatusFilter !== 'all' && b.status !== bookStatusFilter) return false;
     if (bookQuery.trim()) {
@@ -446,15 +478,15 @@ export function LibraryView() {
             Biblioteca
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-ink dark:text-stone-100">
-            Metas, Notas y Libros
+            Metas, Notas, Libros y Visión
           </h1>
         </div>
 
-        <div className="flex rounded-xl border border-line bg-surface p-1 dark:border-charcoal-line dark:bg-charcoal-card">
+        <div className="flex flex-wrap rounded-xl border border-line bg-surface p-1 dark:border-charcoal-line dark:bg-charcoal-card">
           <button
             type="button"
             onClick={() => setSection('goals')}
-            className={`min-h-[40px] rounded-lg px-3.5 text-sm font-medium transition-colors ${
+            className={`min-h-[40px] rounded-lg px-3 text-sm font-medium transition-colors ${
               section === 'goals'
                 ? 'bg-sage-600 text-white dark:bg-sage-500'
                 : 'text-ink-muted hover:text-ink dark:text-stone-400'
@@ -465,7 +497,7 @@ export function LibraryView() {
           <button
             type="button"
             onClick={() => setSection('notes')}
-            className={`min-h-[40px] rounded-lg px-3.5 text-sm font-medium transition-colors ${
+            className={`min-h-[40px] rounded-lg px-3 text-sm font-medium transition-colors ${
               section === 'notes'
                 ? 'bg-sage-600 text-white dark:bg-sage-500'
                 : 'text-ink-muted hover:text-ink dark:text-stone-400'
@@ -476,13 +508,24 @@ export function LibraryView() {
           <button
             type="button"
             onClick={() => setSection('books')}
-            className={`min-h-[40px] rounded-lg px-3.5 text-sm font-medium transition-colors ${
+            className={`min-h-[40px] rounded-lg px-3 text-sm font-medium transition-colors ${
               section === 'books'
                 ? 'bg-sage-600 text-white dark:bg-sage-500'
                 : 'text-ink-muted hover:text-ink dark:text-stone-400'
             }`}
           >
             Libros ({books.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection('vision')}
+            className={`min-h-[40px] rounded-lg px-3 text-sm font-medium transition-colors ${
+              section === 'vision'
+                ? 'bg-sage-600 text-white dark:bg-sage-500'
+                : 'text-ink-muted hover:text-ink dark:text-stone-400'
+            }`}
+          >
+            Vision ({visionItems.length})
           </button>
         </div>
       </div>
@@ -1041,6 +1084,163 @@ export function LibraryView() {
         </div>
       )}
 
+      {/* VISION BOARD SECTION */}
+      {section === 'vision' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setVisionCategory(null)}
+                className={`min-h-[38px] rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                  visionCategory === null
+                    ? 'border-sage-600 bg-sage-100 text-sage-900 dark:border-sage-500 dark:bg-sage-900/50 dark:text-sage-200'
+                    : 'border-line bg-surface text-ink-muted hover:bg-surface-muted dark:border-charcoal-line dark:bg-charcoal-card dark:text-stone-400'
+                }`}
+              >
+                Todas
+              </button>
+              {visionCategories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setVisionCategory((prev) => (prev === cat ? null : cat))}
+                  className={`min-h-[38px] rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                    visionCategory === cat
+                      ? 'border-sage-600 bg-sage-100 text-sage-900 dark:border-sage-500 dark:bg-sage-900/50 dark:text-sage-200'
+                      : 'border-line bg-surface text-ink-muted hover:bg-surface-muted dark:border-charcoal-line dark:bg-charcoal-card dark:text-stone-400'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEditingVision(undefined);
+                setVisionModalOpen(true);
+              }}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sage-600 px-4 text-sm font-medium text-white hover:bg-sage-700 dark:bg-sage-500"
+            >
+              <Plus className="h-4 w-4" />
+              Nueva tarjeta
+            </button>
+          </div>
+
+          {filteredVision.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-line bg-surface/60 p-10 text-center dark:border-charcoal-line dark:bg-charcoal-card/50">
+              <Sparkles className="mx-auto h-8 w-8 text-sage-600/70 dark:text-sage-400/70" />
+              <p className="mt-2 text-sm font-medium text-ink dark:text-stone-200">
+                Tu Vision Board está listo para inspirarte
+              </p>
+              <p className="mt-1 text-xs text-ink-muted dark:text-stone-400">
+                Añade fotos o tarjetas de intención con tus metas vitales, viajes o proyectos.
+              </p>
+            </div>
+          ) : (
+            <div className="columns-1 gap-4 space-y-4 sm:columns-2">
+              {filteredVision.map((item) => {
+                const tintClass = item.imageDataUrl
+                  ? 'border-line bg-surface dark:border-charcoal-line dark:bg-charcoal-card'
+                  : VISION_TINT_CARD[item.tint ?? 'sage'];
+                return (
+                  <article
+                    key={item.id}
+                    className={`break-inside-avoid overflow-hidden rounded-2xl border shadow-xs transition-all ${tintClass} ${
+                      item.achieved ? 'ring-2 ring-sage-500/60' : ''
+                    }`}
+                  >
+                    {item.imageDataUrl && (
+                      <div className="relative">
+                        <img
+                          src={item.imageDataUrl}
+                          alt={item.title}
+                          loading="lazy"
+                          className="max-h-72 w-full object-cover"
+                        />
+                        {item.achieved && (
+                          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-sage-600/90 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                            Logrado
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-surface/85 px-2.5 py-0.5 text-[11px] font-medium text-ink-muted dark:bg-charcoal/70 dark:text-stone-300">
+                            {item.category}
+                          </span>
+                          {item.horizon && (
+                            <span className="rounded-full bg-surface/65 px-2 py-0.5 text-[11px] text-ink-muted dark:bg-charcoal/50 dark:text-stone-400">
+                              {item.horizon}
+                            </span>
+                          )}
+                          {!item.imageDataUrl && item.achieved && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-sage-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                              <Check className="h-3 w-3 stroke-[2.5]" />
+                              Logrado
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => void toggleVisionAchieved(item)}
+                            className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                              item.achieved
+                                ? 'bg-sage-600 text-white'
+                                : 'text-ink-muted hover:bg-surface/80 dark:text-stone-400 dark:hover:bg-charcoal/70'
+                            }`}
+                            title={item.achieved ? 'Marcar como pendiente' : 'Marcar como logrado'}
+                            aria-label="Cambiar estado logrado"
+                          >
+                            <Check className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingVision(item);
+                              setVisionModalOpen(true);
+                            }}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface/80 dark:text-stone-400 dark:hover:bg-charcoal/70"
+                            aria-label="Editar tarjeta"
+                          >
+                            <Edit3 className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteVisionItem(item.id)}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface/80 hover:text-red-600 dark:text-stone-400 dark:hover:text-red-400"
+                            aria-label="Eliminar tarjeta"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <h3 className="mt-2.5 text-base font-semibold leading-snug text-ink dark:text-stone-100">
+                        {item.title}
+                      </h3>
+                      {item.caption && (
+                        <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink-muted dark:text-stone-300">
+                          {item.caption}
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {goalModalOpen && (
         <GoalModal initialGoal={editingGoal} onClose={() => setGoalModalOpen(false)} />
       )}
@@ -1055,6 +1255,10 @@ export function LibraryView() {
 
       {bookModalOpen && (
         <BookModal initialBook={editingBook} onClose={() => setBookModalOpen(false)} />
+      )}
+
+      {visionModalOpen && (
+        <VisionModal initialItem={editingVision} onClose={() => setVisionModalOpen(false)} />
       )}
     </div>
   );
