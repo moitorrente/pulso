@@ -123,6 +123,8 @@ export interface Book {
   author: string;
   status: 'reading' | 'completed' | 'wishlist';
   rating?: 1 | 2 | 3 | 4 | 5;
+  currentPage?: number;
+  totalPages?: number;
   notes?: string;
   startedAt?: string; // "YYYY-MM-DD"
   finishedAt?: string; // "YYYY-MM-DD"

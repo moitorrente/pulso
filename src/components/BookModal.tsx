@@ -14,14 +14,21 @@ export function BookModal({ initialBook, onClose }: BookModalProps) {
   const [author, setAuthor] = useState(initialBook?.author ?? '');
   const [status, setStatus] = useState<Book['status']>(initialBook?.status ?? 'reading');
   const [rating, setRating] = useState<Book['rating']>(initialBook?.rating);
+  const [currentPage, setCurrentPage] = useState(
+    initialBook?.currentPage !== undefined ? String(initialBook.currentPage) : ''
+  );
+  const [totalPages, setTotalPages] = useState(
+    initialBook?.totalPages !== undefined ? String(initialBook.totalPages) : ''
+  );
   const [notes, setNotes] = useState(initialBook?.notes ?? '');
   const [startedAt, setStartedAt] = useState(initialBook?.startedAt ?? '');
   const [finishedAt, setFinishedAt] = useState(initialBook?.finishedAt ?? '');
 
   const handleStatusChange = (nextStatus: Book['status']) => {
     setStatus(nextStatus);
-    if (nextStatus === 'completed' && !finishedAt) {
-      setFinishedAt(getTodayKey());
+    if (nextStatus === 'completed') {
+      if (!finishedAt) setFinishedAt(getTodayKey());
+      if (totalPages && Number(totalPages) > 0) setCurrentPage(totalPages);
     } else if (nextStatus === 'reading' && !startedAt) {
       setStartedAt(getTodayKey());
     }
@@ -31,12 +38,25 @@ export function BookModal({ initialBook, onClose }: BookModalProps) {
     e.preventDefault();
     if (!title.trim()) return;
 
+    const parsedTotal = totalPages.trim() === '' ? undefined : Math.max(1, Number(totalPages));
+    const parsedCurrent =
+      currentPage.trim() === ''
+        ? parsedTotal && status === 'completed'
+          ? parsedTotal
+          : undefined
+        : Math.max(0, Number(currentPage));
+
     const book: Book = {
       id: initialBook?.id ?? createId(),
       title: title.trim(),
       author: author.trim(),
       status,
       rating,
+      currentPage:
+        parsedCurrent !== undefined && parsedTotal !== undefined
+          ? Math.min(parsedCurrent, parsedTotal)
+          : parsedCurrent,
+      totalPages: parsedTotal,
       notes: notes.trim() || undefined,
       startedAt: startedAt || undefined,
       finishedAt: finishedAt || undefined,
@@ -46,6 +66,11 @@ export function BookModal({ initialBook, onClose }: BookModalProps) {
     await db.books.put(book);
     onClose();
   };
+
+  const previewPct =
+    Number(totalPages) > 0
+      ? Math.min(100, Math.max(0, Math.round(((Number(currentPage) || 0) / Number(totalPages)) * 100)))
+      : null;
 
   return (
     <div
@@ -156,6 +181,37 @@ export function BookModal({ initialBook, onClose }: BookModalProps) {
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-xs font-medium text-ink-muted dark:text-stone-400">
+                Avance de lectura (opcional)
+              </label>
+              {previewPct !== null && (
+                <span className="text-xs font-semibold tabular-nums text-sage-700 dark:text-sage-400">
+                  {previewPct}%
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                type="number"
+                min={0}
+                value={currentPage}
+                onChange={(e) => setCurrentPage(e.target.value)}
+                placeholder="Página actual (ej: 120)"
+                className="min-h-[44px] w-full rounded-xl border border-line bg-paper px-3 text-sm text-ink outline-none focus:border-sage-500 dark:border-charcoal-line dark:bg-charcoal dark:text-stone-100"
+              />
+              <input
+                type="number"
+                min={1}
+                value={totalPages}
+                onChange={(e) => setTotalPages(e.target.value)}
+                placeholder="Total páginas (ej: 320)"
+                className="min-h-[44px] w-full rounded-xl border border-line bg-paper px-3 text-sm text-ink outline-none focus:border-sage-500 dark:border-charcoal-line dark:bg-charcoal dark:text-stone-100"
+              />
             </div>
           </div>
 

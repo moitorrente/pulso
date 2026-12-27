@@ -443,6 +443,19 @@ export function LibraryView({ section }: LibraryViewProps) {
     });
   };
 
+  const stepBookPages = async (book: Book, delta: number) => {
+    const total = book.totalPages ?? 0;
+    if (total <= 0) return;
+    const nextPage = Math.min(total, Math.max(0, (book.currentPage ?? 0) + delta));
+    const reachedEnd = nextPage >= total;
+    await db.books.put({
+      ...book,
+      currentPage: nextPage,
+      status: reachedEnd ? 'completed' : book.status === 'wishlist' && nextPage > 0 ? 'reading' : book.status,
+      finishedAt: reachedEnd ? book.finishedAt ?? getTodayKey() : book.finishedAt,
+    });
+  };
+
   const deleteBook = async (id: string) => {
     await db.books.delete(id);
   };
@@ -1006,6 +1019,48 @@ export function LibraryView({ section }: LibraryViewProps) {
                         {book.notes}
                       </p>
                     )}
+
+                    {/* Reading progress bar */}
+                    {typeof book.totalPages === 'number' && book.totalPages > 0 && (() => {
+                      const current = Math.min(book.currentPage ?? 0, book.totalPages);
+                      const pct = Math.min(100, Math.max(0, Math.round((current / book.totalPages) * 100)));
+                      return (
+                        <div className="mt-3 rounded-xl border border-line/70 bg-paper/70 p-2.5 dark:border-charcoal-line/70 dark:bg-charcoal/70">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="tabular-nums text-ink-muted dark:text-stone-400">
+                              {current} / {book.totalPages} págs.
+                            </span>
+                            <span className="font-semibold tabular-nums text-sage-700 dark:text-sage-400">
+                              {pct}%
+                            </span>
+                          </div>
+                          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-surface-muted dark:bg-charcoal-muted">
+                            <div
+                              className="h-full rounded-full bg-sage-600 transition-all dark:bg-sage-400"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          {book.status !== 'completed' && (
+                            <div className="mt-2 flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => void stepBookPages(book, -10)}
+                                className="min-h-[30px] rounded-lg border border-line bg-surface px-2 text-xs font-medium text-ink-muted hover:bg-surface-muted dark:border-charcoal-line dark:bg-charcoal-card dark:text-stone-300"
+                              >
+                                -10
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void stepBookPages(book, 10)}
+                                className="min-h-[30px] rounded-lg bg-sage-600 px-2.5 text-xs font-medium text-white hover:bg-sage-700 dark:bg-sage-500"
+                              >
+                                +10 págs.
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Interactive 1-5 star rating */}
