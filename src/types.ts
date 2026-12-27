@@ -1,6 +1,14 @@
 export type ModuleType = 'sport' | 'meals' | 'finance';
 
-export type NavTab = 'today' | 'week' | 'month' | 'library' | 'settings';
+export type NavTab =
+  | 'today'
+  | 'week'
+  | 'month'
+  | 'goals'
+  | 'notes'
+  | 'books'
+  | 'vision'
+  | 'settings';
 
 export interface Habit {
   id: string;

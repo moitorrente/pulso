@@ -328,8 +328,21 @@ const VISION_TINT_CARD: Record<VisionTint, string> = {
   slate: 'bg-slate-100/80 border-slate-200/80 dark:bg-slate-900/60 dark:border-slate-700/70',
 };
 
-export function LibraryView() {
-  const [section, setSection] = useState<'goals' | 'notes' | 'books' | 'vision'>('goals');
+interface LibraryViewProps {
+  section: 'goals' | 'notes' | 'books' | 'vision';
+}
+
+const SECTION_META: Record<
+  LibraryViewProps['section'],
+  { kicker: string; title: string }
+> = {
+  goals: { kicker: 'Objetivos y proyectos', title: 'Metas' },
+  notes: { kicker: 'Ideas y reflexiones', title: 'Notas' },
+  books: { kicker: 'Lecturas y valoraciones', title: 'Libros' },
+  vision: { kicker: 'Tablero de inspiración', title: 'Vision Board' },
+};
+
+export function LibraryView({ section }: LibraryViewProps) {
   const [statusFilter, setStatusFilter] = useState<'all' | Goal['status']>('all');
   const [editingGoal, setEditingGoal] = useState<Goal | undefined>(undefined);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
@@ -472,62 +485,13 @@ export function LibraryView() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium tracking-wide text-sage-700 uppercase dark:text-sage-400">
-            Biblioteca
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink dark:text-stone-100">
-            Metas, Notas, Libros y Visión
-          </h1>
-        </div>
-
-        <div className="flex flex-wrap rounded-xl border border-line bg-surface p-1 dark:border-charcoal-line dark:bg-charcoal-card">
-          <button
-            type="button"
-            onClick={() => setSection('goals')}
-            className={`min-h-[40px] rounded-lg px-3 text-sm font-medium transition-colors ${
-              section === 'goals'
-                ? 'bg-sage-600 text-white dark:bg-sage-500'
-                : 'text-ink-muted hover:text-ink dark:text-stone-400'
-            }`}
-          >
-            Metas ({goals.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSection('notes')}
-            className={`min-h-[40px] rounded-lg px-3 text-sm font-medium transition-colors ${
-              section === 'notes'
-                ? 'bg-sage-600 text-white dark:bg-sage-500'
-                : 'text-ink-muted hover:text-ink dark:text-stone-400'
-            }`}
-          >
-            Notas ({notes.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSection('books')}
-            className={`min-h-[40px] rounded-lg px-3 text-sm font-medium transition-colors ${
-              section === 'books'
-                ? 'bg-sage-600 text-white dark:bg-sage-500'
-                : 'text-ink-muted hover:text-ink dark:text-stone-400'
-            }`}
-          >
-            Libros ({books.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSection('vision')}
-            className={`min-h-[40px] rounded-lg px-3 text-sm font-medium transition-colors ${
-              section === 'vision'
-                ? 'bg-sage-600 text-white dark:bg-sage-500'
-                : 'text-ink-muted hover:text-ink dark:text-stone-400'
-            }`}
-          >
-            Vision ({visionItems.length})
-          </button>
-        </div>
+      <div>
+        <p className="text-xs font-medium tracking-wide text-sage-700 uppercase dark:text-sage-400">
+          {SECTION_META[section].kicker}
+        </p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink dark:text-stone-100">
+          {SECTION_META[section].title}
+        </h1>
       </div>
 
       {/* GOALS SECTION */}

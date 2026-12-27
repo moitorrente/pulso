@@ -73,7 +73,7 @@ export function App() {
         <WeekView
           activeModule={activeModule}
           onJumpToDay={handleJumpToDay}
-          onOpenLibrary={() => setActiveTab('library')}
+          onOpenLibrary={() => setActiveTab('goals')}
         />
       )}
 
@@ -81,7 +81,10 @@ export function App() {
         <MonthView activeModule={activeModule} onJumpToDay={handleJumpToDay} />
       )}
 
-      {activeTab === 'library' && <LibraryView />}
+      {(activeTab === 'goals' ||
+        activeTab === 'notes' ||
+        activeTab === 'books' ||
+        activeTab === 'vision') && <LibraryView section={activeTab} />}
 
       {activeTab === 'settings' && (
         <SettingsView activeModule={activeModule} lastBackupAt={meta?.lastBackupAt} />
