@@ -31,7 +31,7 @@ const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof S
   { id: 'today', label: 'Hoy', shortLabel: 'Hoy', icon: SunMedium },
   { id: 'week', label: 'Semana', shortLabel: 'Semana', icon: CalendarDays },
   { id: 'month', label: 'Mes', shortLabel: 'Mes', icon: Calendar },
-  { id: 'library', label: 'Metas y Notas', shortLabel: 'Metas', icon: BookOpen },
+  { id: 'library', label: 'Biblioteca', shortLabel: 'Biblioteca', icon: BookOpen },
   { id: 'settings', label: 'Ajustes', shortLabel: 'Ajustes', icon: Settings },
 ];
 

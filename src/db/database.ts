@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type {
   AppMeta,
+  Book,
   DailyEntry,
   Goal,
   Habit,
@@ -10,7 +11,7 @@ import type {
 } from '../types';
 import { addDays, createId, getIsoWeekId, getMonthKey, getTodayKey } from '../utils/dates';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export class PlannerDatabase extends Dexie {
   habits!: Table<Habit, string>;
@@ -18,6 +19,7 @@ export class PlannerDatabase extends Dexie {
   goals!: Table<Goal, string>;
   notes!: Table<Note, string>;
   reviews!: Table<PeriodicReview, string>;
+  books!: Table<Book, string>;
   meta!: Table<AppMeta, string>;
 
   constructor() {
@@ -28,6 +30,15 @@ export class PlannerDatabase extends Dexie {
       goals: 'id, timeframe, monthKey, status',
       notes: 'id, date, goalId, featured, *tags',
       reviews: 'id, type',
+      meta: 'key',
+    });
+    this.version(2).stores({
+      habits: 'id, active, createdAt',
+      dailyEntries: 'date',
+      goals: 'id, timeframe, monthKey, status',
+      notes: 'id, date, goalId, featured, *tags',
+      reviews: 'id, type',
+      books: 'id, status, rating, createdAt',
       meta: 'key',
     });
   }
@@ -106,7 +117,7 @@ export async function loadDemoData(): Promise<void> {
 
   await db.transaction(
     'rw',
-    [db.habits, db.dailyEntries, db.goals, db.notes, db.reviews, db.meta],
+    [db.habits, db.dailyEntries, db.goals, db.notes, db.reviews, db.books, db.meta],
     async () => {
       let habits = await db.habits.where('active').equals(1).toArray();
       if (habits.length === 0) {
@@ -293,6 +304,37 @@ export async function loadDemoData(): Promise<void> {
         nextAdjustment: 'Poner alarma de cierre de pantallas a las 22:30.',
         updatedAt: nowIso,
       });
+
+      const demoBooks: Book[] = [
+        {
+          id: createId(),
+          title: 'Hábitos Atómicos',
+          author: 'James Clear',
+          status: 'completed',
+          rating: 5,
+          notes: 'Muy práctico para diseñar sistemas diarios sin depender de la fuerza de voluntad.',
+          finishedAt: addDays(today, -10),
+          createdAt: nowIso,
+        },
+        {
+          id: createId(),
+          title: 'Deep Work (Enfócate)',
+          author: 'Cal Newport',
+          status: 'reading',
+          rating: 4,
+          notes: 'Aplicando bloques de 90 minutos sin notificaciones por la mañana.',
+          startedAt: addDays(today, -4),
+          createdAt: nowIso,
+        },
+        {
+          id: createId(),
+          title: 'Meditaciones',
+          author: 'Marco Aurelio',
+          status: 'wishlist',
+          createdAt: nowIso,
+        },
+      ];
+      await db.books.bulkPut(demoBooks);
     }
   );
 }

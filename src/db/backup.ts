@@ -1,6 +1,7 @@
 import type {
   AppMeta,
   BackupPayload,
+  Book,
   DailyEntry,
   Goal,
   Habit,
@@ -18,6 +19,7 @@ export interface BackupSummary {
   goals: number;
   notes: number;
   reviews: number;
+  books: number;
   exportedAt: string;
   schemaVersion: number;
 }
@@ -28,12 +30,13 @@ export type BackupValidationResult =
 
 export async function exportBackupJson(): Promise<{ filename: string; exportedAt: string }> {
   const exportedAt = new Date().toISOString();
-  const [habits, dailyEntries, goals, notes, reviews, meta] = await Promise.all([
+  const [habits, dailyEntries, goals, notes, reviews, books, meta] = await Promise.all([
     db.habits.toArray(),
     db.dailyEntries.toArray(),
     db.goals.toArray(),
     db.notes.toArray(),
     db.reviews.toArray(),
+    db.books.toArray(),
     db.meta.toArray(),
   ]);
 
@@ -60,6 +63,7 @@ export async function exportBackupJson(): Promise<{ filename: string; exportedAt
       goals,
       notes,
       reviews,
+      books,
       meta: updatedMeta,
     },
   };
@@ -160,6 +164,7 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
   const goals = data.goals as Goal[];
   const notes = data.notes as Note[];
   const reviews = data.reviews as PeriodicReview[];
+  const books = Array.isArray(data.books) ? (data.books as Book[]) : [];
   const meta = data.meta as AppMeta[];
 
   if (habits.some((h) => !h || typeof h.id !== 'string')) {
@@ -177,12 +182,15 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
   if (reviews.some((r) => !r || typeof r.id !== 'string')) {
     return { valid: false, error: 'Hay revisiones sin identificador válido.' };
   }
+  if (books.some((b) => !b || typeof b.id !== 'string')) {
+    return { valid: false, error: 'Hay libros sin identificador válido.' };
+  }
 
   const payload: BackupPayload = {
     app: BACKUP_APP_ID,
     schemaVersion: obj.schemaVersion,
     exportedAt: typeof obj.exportedAt === 'string' ? obj.exportedAt : new Date().toISOString(),
-    data: { habits, dailyEntries, goals, notes, reviews, meta },
+    data: { habits, dailyEntries, goals, notes, reviews, books, meta },
   };
 
   return {
@@ -194,6 +202,7 @@ export function validateBackupJson(rawText: string): BackupValidationResult {
       goals: goals.length,
       notes: notes.length,
       reviews: reviews.length,
+      books: books.length,
       exportedAt: payload.exportedAt,
       schemaVersion: payload.schemaVersion,
     },
@@ -206,7 +215,7 @@ export async function importBackup(
 ): Promise<void> {
   await db.transaction(
     'rw',
-    [db.habits, db.dailyEntries, db.goals, db.notes, db.reviews, db.meta],
+    [db.habits, db.dailyEntries, db.goals, db.notes, db.reviews, db.books, db.meta],
     async () => {
       if (mode === 'replace') {
         await Promise.all([
@@ -215,17 +224,19 @@ export async function importBackup(
           db.goals.clear(),
           db.notes.clear(),
           db.reviews.clear(),
+          db.books.clear(),
           db.meta.clear(),
         ]);
       }
 
-      const { habits, dailyEntries, goals, notes, reviews, meta } = payload.data;
+      const { habits, dailyEntries, goals, notes, reviews, books = [], meta } = payload.data;
 
       if (habits.length > 0) await db.habits.bulkPut(habits);
       if (dailyEntries.length > 0) await db.dailyEntries.bulkPut(dailyEntries);
       if (goals.length > 0) await db.goals.bulkPut(goals);
       if (notes.length > 0) await db.notes.bulkPut(notes);
       if (reviews.length > 0) await db.reviews.bulkPut(reviews);
+      if (books.length > 0) await db.books.bulkPut(books);
 
       if (meta.length > 0) {
         const settings = meta.find((m) => m.key === 'settings');

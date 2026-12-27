@@ -109,6 +109,18 @@ export interface PeriodicReview {
   updatedAt: string;
 }
 
+export interface Book {
+  id: string;
+  title: string;
+  author: string;
+  status: 'reading' | 'completed' | 'wishlist';
+  rating?: 1 | 2 | 3 | 4 | 5;
+  notes?: string;
+  startedAt?: string; // "YYYY-MM-DD"
+  finishedAt?: string; // "YYYY-MM-DD"
+  createdAt: string; // ISO timestamp
+}
+
 export interface AppMeta {
   key: 'settings';
   activeModule: ModuleType;
@@ -127,6 +139,7 @@ export interface BackupPayload {
     goals: Goal[];
     notes: Note[];
     reviews: PeriodicReview[];
+    books?: Book[];
     meta: AppMeta[];
   };
 }

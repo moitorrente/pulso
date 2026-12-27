@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  BookMarked,
   Check,
   Edit3,
   FilePlus2,
@@ -12,9 +13,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { BookModal } from '../components/BookModal';
 import { NoteModal } from '../components/NoteModal';
 import { db } from '../db/database';
-import type { Goal, GoalAction, Note } from '../types';
+import type { Book, Goal, GoalAction, Note } from '../types';
 import { createId, formatShortDateEs, getMonthKey, getTodayKey } from '../utils/dates';
 import { calcGoalProgress } from '../utils/metrics';
 
@@ -317,7 +319,7 @@ const TIMEFRAME_LABEL: Record<Goal['timeframe'], string> = {
 };
 
 export function LibraryView() {
-  const [section, setSection] = useState<'goals' | 'notes'>('goals');
+  const [section, setSection] = useState<'goals' | 'notes' | 'books'>('goals');
   const [statusFilter, setStatusFilter] = useState<'all' | Goal['status']>('all');
   const [editingGoal, setEditingGoal] = useState<Goal | undefined>(undefined);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
@@ -328,8 +330,14 @@ export function LibraryView() {
   const [editingNote, setEditingNote] = useState<Note | undefined>(undefined);
   const [noteModalOpen, setNoteModalOpen] = useState(false);
 
+  const [bookQuery, setBookQuery] = useState('');
+  const [bookStatusFilter, setBookStatusFilter] = useState<'all' | Book['status']>('all');
+  const [editingBook, setEditingBook] = useState<Book | undefined>(undefined);
+  const [bookModalOpen, setBookModalOpen] = useState(false);
+
   const goals = useLiveQuery(() => db.goals.toArray(), [], []);
   const notes = useLiveQuery(() => db.notes.toArray(), [], []);
+  const books = useLiveQuery(() => db.books.orderBy('createdAt').reverse().toArray(), [], []);
 
   const goalById = new Map(goals.map((g) => [g.id, g]));
 
@@ -396,6 +404,40 @@ export function LibraryView() {
     await db.notes.delete(id);
   };
 
+  const rateBook = async (book: Book, star: 1 | 2 | 3 | 4 | 5) => {
+    await db.books.put({
+      ...book,
+      rating: book.rating === star ? undefined : star,
+    });
+  };
+
+  const deleteBook = async (id: string) => {
+    await db.books.delete(id);
+  };
+
+  const filteredBooks = books.filter((b) => {
+    if (bookStatusFilter !== 'all' && b.status !== bookStatusFilter) return false;
+    if (bookQuery.trim()) {
+      const q = bookQuery.toLowerCase();
+      const hit =
+        b.title.toLowerCase().includes(q) ||
+        b.author.toLowerCase().includes(q) ||
+        (b.notes ?? '').toLowerCase().includes(q);
+      if (!hit) return false;
+    }
+    return true;
+  });
+
+  const completedBooksCount = books.filter((b) => b.status === 'completed').length;
+  const readingBooksCount = books.filter((b) => b.status === 'reading').length;
+  const ratedValues = books
+    .map((b) => b.rating)
+    .filter((r): r is 1 | 2 | 3 | 4 | 5 => typeof r === 'number');
+  const avgBookRating =
+    ratedValues.length > 0
+      ? (ratedValues.reduce((acc, r) => acc + r, 0) / ratedValues.length).toFixed(1)
+      : null;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -404,7 +446,7 @@ export function LibraryView() {
             Biblioteca
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-ink dark:text-stone-100">
-            Metas y Notas
+            Metas, Notas y Libros
           </h1>
         </div>
 
@@ -412,7 +454,7 @@ export function LibraryView() {
           <button
             type="button"
             onClick={() => setSection('goals')}
-            className={`min-h-[40px] rounded-lg px-4 text-sm font-medium transition-colors ${
+            className={`min-h-[40px] rounded-lg px-3.5 text-sm font-medium transition-colors ${
               section === 'goals'
                 ? 'bg-sage-600 text-white dark:bg-sage-500'
                 : 'text-ink-muted hover:text-ink dark:text-stone-400'
@@ -423,13 +465,24 @@ export function LibraryView() {
           <button
             type="button"
             onClick={() => setSection('notes')}
-            className={`min-h-[40px] rounded-lg px-4 text-sm font-medium transition-colors ${
+            className={`min-h-[40px] rounded-lg px-3.5 text-sm font-medium transition-colors ${
               section === 'notes'
                 ? 'bg-sage-600 text-white dark:bg-sage-500'
                 : 'text-ink-muted hover:text-ink dark:text-stone-400'
             }`}
           >
             Notas ({notes.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection('books')}
+            className={`min-h-[40px] rounded-lg px-3.5 text-sm font-medium transition-colors ${
+              section === 'books'
+                ? 'bg-sage-600 text-white dark:bg-sage-500'
+                : 'text-ink-muted hover:text-ink dark:text-stone-400'
+            }`}
+          >
+            Libros ({books.length})
           </button>
         </div>
       </div>
@@ -801,6 +854,193 @@ export function LibraryView() {
         </div>
       )}
 
+      {/* BOOKS SECTION */}
+      {section === 'books' && (
+        <div className="space-y-4">
+          {/* Quick stats */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-2xl border border-line bg-surface p-3.5 text-center shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
+              <div className="text-xs text-ink-muted dark:text-stone-400">Leídos</div>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-ink dark:text-stone-100">
+                {completedBooksCount}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-line bg-surface p-3.5 text-center shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
+              <div className="text-xs text-ink-muted dark:text-stone-400">Leyendo</div>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-ink dark:text-stone-100">
+                {readingBooksCount}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-line bg-surface p-3.5 text-center shadow-xs dark:border-charcoal-line dark:bg-charcoal-card">
+              <div className="text-xs text-ink-muted dark:text-stone-400">Nota media</div>
+              <div className="mt-1 flex items-center justify-center gap-1 text-xl font-semibold tabular-nums text-ink dark:text-stone-100">
+                <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
+                <span>{avgBookRating ?? '—'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+              <input
+                type="search"
+                value={bookQuery}
+                onChange={(e) => setBookQuery(e.target.value)}
+                placeholder="Buscar libro o autor..."
+                className="min-h-[44px] w-full rounded-xl border border-line bg-surface pr-3.5 pl-10 text-sm text-ink outline-none focus:border-sage-500 dark:border-charcoal-line dark:bg-charcoal-card dark:text-stone-100"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEditingBook(undefined);
+                setBookModalOpen(true);
+              }}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sage-600 px-4 text-sm font-medium text-white hover:bg-sage-700 dark:bg-sage-500"
+            >
+              <Plus className="h-4 w-4" />
+              Nuevo libro
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['all', 'Todos'],
+                ['reading', 'Leyendo'],
+                ['completed', 'Leídos'],
+                ['wishlist', 'Pendientes'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setBookStatusFilter(key)}
+                className={`min-h-[38px] rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                  bookStatusFilter === key
+                    ? 'border-sage-600 bg-sage-100 text-sage-900 dark:border-sage-500 dark:bg-sage-900/50 dark:text-sage-200'
+                    : 'border-line bg-surface text-ink-muted hover:bg-surface-muted dark:border-charcoal-line dark:bg-charcoal-card dark:text-stone-400'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {filteredBooks.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-line bg-surface/60 p-8 text-center dark:border-charcoal-line dark:bg-charcoal-card/50">
+              <BookMarked className="mx-auto h-8 w-8 text-ink-muted/60" />
+              <p className="mt-2 text-sm text-ink-muted dark:text-stone-400">
+                No hay libros en esta lista todavía.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {filteredBooks.map((book) => (
+                <article
+                  key={book.id}
+                  className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-4 shadow-xs dark:border-charcoal-line dark:bg-charcoal-card"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                            book.status === 'completed'
+                              ? 'bg-sage-100 text-sage-800 dark:bg-sage-900/60 dark:text-sage-200'
+                              : book.status === 'reading'
+                                ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                                : 'bg-surface-muted text-ink-muted dark:bg-charcoal-muted dark:text-stone-300'
+                          }`}
+                        >
+                          {book.status === 'completed'
+                            ? 'Leído'
+                            : book.status === 'reading'
+                              ? 'Leyendo'
+                              : 'Pendiente'}
+                        </span>
+                        <h3 className="mt-1.5 text-base font-semibold text-ink dark:text-stone-100">
+                          {book.title}
+                        </h3>
+                        {book.author && (
+                          <p className="text-xs text-ink-muted dark:text-stone-400">
+                            {book.author}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingBook(book);
+                            setBookModalOpen(true);
+                          }}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted dark:hover:bg-charcoal-muted"
+                          aria-label="Editar libro"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteBook(book.id)}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-red-600 dark:hover:text-red-400"
+                          aria-label="Eliminar libro"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {book.notes && (
+                      <p className="mt-2.5 line-clamp-3 whitespace-pre-wrap text-sm text-ink-muted dark:text-stone-300">
+                        {book.notes}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Interactive 1-5 star rating */}
+                  <div className="mt-3.5 flex items-center justify-between border-t border-line/70 pt-2.5 dark:border-charcoal-line/70">
+                    <div className="flex items-center gap-0.5" role="group" aria-label="Puntuación">
+                      {([1, 2, 3, 4, 5] as const).map((star) => {
+                        const filled = book.rating !== undefined && star <= book.rating;
+                        return (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => void rateBook(book, star)}
+                            className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-surface-muted dark:hover:bg-charcoal-muted"
+                            aria-label={`Puntuar ${book.title} con ${star} estrellas`}
+                          >
+                            <Star
+                              className={`h-4 w-4 transition-colors ${
+                                filled
+                                  ? 'fill-amber-400 text-amber-500'
+                                  : 'text-ink-muted/35 dark:text-stone-600'
+                              }`}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <span className="text-xs text-ink-muted dark:text-stone-400">
+                      {book.finishedAt
+                        ? `Fin: ${formatShortDateEs(book.finishedAt)}`
+                        : book.rating
+                          ? `${book.rating}/5`
+                          : 'Toca para puntuar'}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {goalModalOpen && (
         <GoalModal initialGoal={editingGoal} onClose={() => setGoalModalOpen(false)} />
       )}
@@ -811,6 +1051,10 @@ export function LibraryView() {
           goals={goals}
           onClose={() => setNoteModalOpen(false)}
         />
+      )}
+
+      {bookModalOpen && (
+        <BookModal initialBook={editingBook} onClose={() => setBookModalOpen(false)} />
       )}
     </div>
   );

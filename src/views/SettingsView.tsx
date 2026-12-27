@@ -454,7 +454,7 @@ export function SettingsView({ activeModule, lastBackupAt }: SettingsViewProps) 
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-6">
               <div className="rounded-lg bg-surface px-2.5 py-2 dark:bg-charcoal-card">
                 <div className="text-ink-muted dark:text-stone-400">Hábitos</div>
                 <div className="font-semibold">{pendingImport.summary.habits}</div>
@@ -470,6 +470,10 @@ export function SettingsView({ activeModule, lastBackupAt }: SettingsViewProps) 
               <div className="rounded-lg bg-surface px-2.5 py-2 dark:bg-charcoal-card">
                 <div className="text-ink-muted dark:text-stone-400">Notas</div>
                 <div className="font-semibold">{pendingImport.summary.notes}</div>
+              </div>
+              <div className="rounded-lg bg-surface px-2.5 py-2 dark:bg-charcoal-card">
+                <div className="text-ink-muted dark:text-stone-400">Libros</div>
+                <div className="font-semibold">{pendingImport.summary.books}</div>
               </div>
               <div className="rounded-lg bg-surface px-2.5 py-2 dark:bg-charcoal-card">
                 <div className="text-ink-muted dark:text-stone-400">Revisiones</div>
