@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-paper: #f7f5f0;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f0ece4;
+  --color-ink: #1e1c1a;
+  --color-ink-muted: #69645d;
+  --color-line: #e4dfd6;
+
+  --color-charcoal: #151412;
+  --color-charcoal-card: #1f1d1a;
+  --color-charcoal-muted: #292622;
+  --color-charcoal-line: #322e29;
+
+  --color-sage-50: #f2f8f5;
+  --color-sage-100: #e0efe7;
+  --color-sage-200: #c1dfd0;
+  --color-sage-300: #93c6ae;
+  --color-sage-400: #60a687;
+  --color-sage-500: #3d8868;
+  --color-sage-600: #2f6f55;
+  --color-sage-700: #275945;
+  --color-sage-800: #224738;
+  --color-sage-900: #1d3b2f;
+  --color-sage-950: #0f221b;
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  .dark body {
+    background-color: var(--color-charcoal);
+    color: #f3f1ed;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.25);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(168, 162, 158, 0.25);
+}
